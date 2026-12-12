@@ -5,6 +5,12 @@ metadata:
   namespace: bvault-prod
 spec:
   replicas: 3
+  # The nodes have no CPU left to reserve for an extra pod, so replace them one
+  # by one. The queue hands an interrupted job to another worker.
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: yt-dlp-ingest
