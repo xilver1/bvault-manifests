@@ -37,7 +37,8 @@ spec:
               memory: "50Mi"
             limits:
               cpu: "1"
-              memory: "100Mi"
+              # Every login takes 19 MiB for Argon2, on top of uploads in flight.
+              memory: "256Mi"
           readinessProbe:
             httpGet:
               path: /health
