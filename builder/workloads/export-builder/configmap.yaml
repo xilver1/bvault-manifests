@@ -12,6 +12,6 @@ data:
   RAW_STORE_ROOT: "/mnt/music-store/raw"
   ARTIFACT_STORE_ROOT: "/mnt/music-store/artifacts"
   STAGING_ROOT: "/mnt/music-store/staging"
-  EXPORT_TTL_HOURS: "24"
+  EXPORT_TTL_SECONDS: "86400"
   DB_MAX_CONNECTIONS: "5"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://192.168.0.192:4318"
