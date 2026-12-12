@@ -23,6 +23,11 @@ spec:
           ports:
             - containerPort: 8080
               name: http
+          env:
+            # Give the 19 MiB Argon2 takes per login back to the system each time.
+            # By default glibc keeps it, and a few dozen logins got the pod OOM-killed.
+            - name: MALLOC_MMAP_THRESHOLD_
+              value: "1048576"
           envFrom:
             - configMapRef:
                 name: gateway-config
@@ -37,7 +42,6 @@ spec:
               memory: "50Mi"
             limits:
               cpu: "1"
-              # Every login takes 19 MiB for Argon2, on top of uploads in flight.
               memory: "256Mi"
           readinessProbe:
             httpGet:
