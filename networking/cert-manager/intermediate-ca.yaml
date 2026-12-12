@@ -1,0 +1,27 @@
+# Intermediate CA for server TLS. Its root stays offline: the cluster never sees the
+# root key. Unrelated to /lab/compute/intermediate-ca-cert, which is for AWS access.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: server-tls-intermediate
+  namespace: cert-manager
+spec:
+  refreshInterval: 24h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: external-secrets-cluster-store
+  data:
+    - secretKey: chain
+      remoteRef:
+        key: /lab/compute/server-tls-intermediate-chain
+    - secretKey: key
+      remoteRef:
+        key: /lab/compute/server-tls-intermediate-key
+  target:
+    name: server-tls-intermediate
+    template:
+      engineVersion: v2
+      type: kubernetes.io/tls
+      data:
+        tls.crt: "{{ .chain }}"
+        tls.key: "{{ .key }}"

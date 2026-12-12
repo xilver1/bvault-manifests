@@ -4,12 +4,24 @@ metadata:
   name: gateway-ingress
   namespace: bvault-prod
   annotations:
+    # HTTPS is for the Android app. No redirect yet: the CLI and BeatVault Connect
+    # still use plain HTTP and don't trust the private CA.
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # cert-manager issues gateway-tls from these and renews it on its own.
+    cert-manager.io/cluster-issuer: beatvault-ca
+    cert-manager.io/duration: 2160h
+    cert-manager.io/renew-before: 720h
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/usages: digital signature,server auth
     # ingress-nginx defaults client_max_body_size to 1m, so audio uploads 413
     # before reaching the gateway (which itself allows 200 MiB). Match it here.
     nginx.ingress.kubernetes.io/proxy-body-size: "200m"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts: [192.168.0.200.nip.io]
+      secretName: gateway-tls
   rules:
     - host: 192.168.0.200.nip.io
       http:
