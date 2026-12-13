@@ -10,4 +10,4 @@ resources:
 images:
   - name: gateway-image
     newName: 854469103070.dkr.ecr.us-east-1.amazonaws.com/bvault_app
-    newTag: gateway-d06292d1c6a131fd8734d84f5cf6ca9e6c00bd72
+    newTag: gateway-32e3475690b579f6e5ea49284f8b011609927c57
