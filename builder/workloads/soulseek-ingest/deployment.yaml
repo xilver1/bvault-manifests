@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soulseek-ingest
+  namespace: bvault-prod
+spec:
+  # One account, one session: a second pod would throw the first one out.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: soulseek-ingest
+  template:
+    metadata:
+      labels:
+        app: soulseek-ingest
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      containers:
+        - name: soulseek-ingest
+          image: soulseek-ingest-image
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: SLSKD_API_KEY
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: slskd_api_key }
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: llm_api_key }
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: postgres-secret, key: DATABASE_URL }
+            - name: INTERNAL_API_KEY
+              valueFrom:
+                secretKeyRef: { name: postgres-secret, key: INTERNAL_API_KEY }
+          envFrom:
+            - configMapRef:
+                name: soulseek-ingest-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 50Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: downloads
+              mountPath: /downloads
+            - name: homelab-ca
+              mountPath: /etc/homelab
+        # The Soulseek client. Its API is for the container above only.
+        - name: slskd
+          image: slskd/slskd:0.26.2@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843
+          env:
+            - name: SLSKD_SLSK_USERNAME
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: username }
+            - name: SLSKD_SLSK_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: password }
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: slskd_api_key }
+            - name: SLSKD_API_KEY
+              value: "role=readwrite;cidr=127.0.0.1/32,::1/128;$(API_KEY)"
+            - name: SLSKD_HTTP_IP_ADDRESS
+              value: "127.0.0.1"
+            - name: SLSKD_NO_HTTPS
+              value: "true"
+            - name: SLSKD_DOWNLOADS_DIR
+              value: "/downloads"
+          ports:
+            - containerPort: 50300
+              name: soulseek
+          resources:
+            requests:
+              cpu: 20m
+              memory: 150Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: downloads
+              mountPath: /downloads
+            - name: slskd
+              mountPath: /app
+      volumes:
+        # Both are scratch: what is downloaded goes to the library at once.
+        - name: downloads
+          emptyDir: { sizeLimit: 4Gi }
+        - name: slskd
+          emptyDir: { sizeLimit: 4Gi }
+        - name: homelab-ca
+          configMap:
+            name: homelab-ca

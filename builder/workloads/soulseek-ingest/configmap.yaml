@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: soulseek-ingest-config
+  namespace: bvault-prod
+data:
+  RUST_LOG: "info"
+  GATEWAY_URL: "http://gateway.bvault-prod.svc.cluster.local:8080"
+  YT_DLP_SERVICE_URL: "http://yt-dlp-ingest.bvault-prod.svc.cluster.local:8080"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://192.168.0.192:4318"
+  LLM_BASE_URL: "https://192.168.0.102:4000/v1"
+  LLM_MODEL: "chat-cheap"
+  # As many right answers as when it thinks first, in less time and for less.
+  LLM_REASONING_EFFORT: "none"
+  LLM_CA_FILE: "/etc/homelab/ca.crt"
+---
+# Public: what LiteLLM's certificate is checked with.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelab-ca
+  namespace: bvault-prod
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIFCDCCAvCgAwIBAgIQETSpAeo8aY5wm1r2BaMHxzANBgkqhkiG9w0BAQsFADAe
+    MRwwGgYDVQQDDBNob21lbGFiLWludGVybmFsLWNhMB4XDTI2MTIxMzE0MDQ1MloX
+    DTM2MTEwMjE0MDQ1MlowHjEcMBoGA1UEAwwTaG9tZWxhYi1pbnRlcm5hbC1jYTCC
+    AiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBALB7E/Lh8M2levo5E4JDMtDV
+    FIwefWs+46MjCVy/a8H5iGVmTQumFkQjS64xy/Fwkz1jf70pCDGJbz14g2fLVxZ1
+    bsRw3xxIJoHDR2h6T2ZPJl0VIl1kM0xu1TAws/3yrGkwWSA8T9qam0fuc5Gh/peU
+    5rV49f22HSQ+M2q3tyiZOgJnjli8+KeFaNPUPL9zc7wRb+3y7y4RY1ejcWymyfgh
+    yxFCYIXyh6mPSTGJ0W/9bNf7UqcN3OLbAKzCLosJy0t8OlKBNCCuZHz2pyEprvXi
+    rZhSHxhy2lho4HA25dJoK6J7RtTsmiyDw0I1UM6mXqq4TgQ3Cq5NDszvedT9Vut0
+    Q/B7NAXkQqztKZkK9y521C49uHDjyUShWa37p6arBrWQly6Ut/gm8c7OhQA+VX4v
+    XZbzGCumBxMfYbkM3ZLZ2CvNUSCWpX0rf7hOuwkSed/N35N7sHVgR9nBNfh1Bb3r
+    vNrBHDS6YUHAfpmnQQj/2dGN4Frt5KRif0FS4k+cfVNFCnzSoOd31QlyzG64c0VR
+    Gh8tA65WrX05OwYMAOxZpt89YP/nYH4KBlKQHtvE7DrymuF5BGsCGsjnOWfYqy2J
+    K9oFJcpwCrm1DPExc1w+B9V0WDScQYwVdQYtLlnKnuZIM6mM17VBqWONnCtiZt3r
+    JbNXV9zlqfCOqwYPpQ89AgMBAAGjQjBAMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0P
+    AQH/BAQDAgEGMB0GA1UdDgQWBBSH1sPXbPkrN73Y1PnI5BMVkmdLbjANBgkqhkiG
+    9w0BAQsFAAOCAgEAf8WZ8/DDX8pxwNzvknJ963W4zvIMcVLMxLrGyiJEvHaQuMVm
+    tJ+L1XhwLPLk7rF8CUYAJwFSL79BW8PjWjR1Y+zKeaUmcFHkcY2vl3FCVxl5ubBy
+    FgXFA67lRGV9w/MLlTzBfYvdRyRe/jaQ66pkl2dKuB9TQqS2EOQxMNJsFbsJwlit
+    38pwLSY680RQv0vbYT1m1DhGU5u799B77v3Wem0NvCOCWY5VPv8VBHfsA09vHPST
+    FKOWm0Q0sYkP1qyclOq2CUTgKvT4WWIbGuqbcAYg87Mvm17PCMVQ9/qeBUSBo4WG
+    0gXO9zIPNdTOoylB1volU0chCoEWE1RSdfbdPhbF7iJ5hkf6b4gBdk7Zwz5Eh0IU
+    7UcP3Z4DuYH//6uhbVFJghYXAPa7gdYE3SQ5gPMYaxaWZO/02VO3341GIY35k4ds
+    JU0RXQ3TMXSxxz6ihLh05Le0Ei4A67Hg0pSO3klewUDS2NXb9MaW7+dKN7sdqdh8
+    L/jA7askVolcwyICr1/tUI37QwluT0r8qrcKMgNp1lvzH+REV3GDXH+nTMmvD6B/
+    uoYA6CnnE/KQWwPLQML6S4qFdpiYNhoJWD/eKNIo71R/q+w2V/8x2hLzEjLPSDYD
+    vUBjZv4tE2Hx6nN0+6VHcAt7vKebm1J3Dxi0BTzwj1bZZSCi4Q7M55tMq/U=
+    -----END CERTIFICATE-----
