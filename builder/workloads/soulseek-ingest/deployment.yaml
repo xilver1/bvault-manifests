@@ -21,36 +21,6 @@ spec:
         runAsUser: 65532
         runAsGroup: 65532
         fsGroup: 65532
-      initContainers:
-        # What is shared, from the list in the ConfigMap. A site that is down is no reason
-        # not to start: whatever is already there is shared.
-        - name: fetch-shared
-          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
-          command:
-            - sh
-            - -c
-            - |
-              dir="/shared/Kevin MacLeod (incompetech.com) - CC BY 4.0"
-              mkdir -p "$dir"
-              cp /list/CREDITS.txt "$dir/CREDITS.txt"
-              while IFS= read -r name; do
-                [ -n "$name" ] && [ ! -s "$dir/$name" ] || continue
-                url="https://incompetech.com/music/royalty-free/mp3-royaltyfree/$(printf %s "$name" | sed 's/ /%20/g')"
-                curl -fsSL --retry 3 --max-time 120 -o "$dir/.part" "$url" && mv "$dir/.part" "$dir/$name" || echo "not now: $name"
-              done < /list/files.txt
-              rm -f "$dir/.part"
-              echo "shared: $(ls "$dir" | grep -c mp3) files"
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              memory: 64Mi
-          volumeMounts:
-            - name: shared
-              mountPath: /shared
-            - name: shared-list
-              mountPath: /list
       containers:
         - name: soulseek-ingest
           image: soulseek-ingest-image
@@ -129,6 +99,51 @@ spec:
             - name: shared
               mountPath: /shared
               readOnly: true
+        # What is shared, from the list in the ConfigMap, fetched beside slskd so that it
+        # starts at once; slskd looks at the folder again once it is all there. A site
+        # that is down only means sharing what is already there.
+        - name: fetch-shared
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: { name: soulseek-secret, key: slskd_api_key }
+          command:
+            - sh
+            - -c
+            - |
+              dir="/shared/Kevin MacLeod (incompetech.com) - CC BY 4.0"
+              mkdir -p "$dir"
+              cp /list/CREDITS.txt "$dir/CREDITS.txt"
+              new=0
+              while IFS= read -r name; do
+                [ -n "$name" ] && [ ! -s "$dir/$name" ] || continue
+                url="https://incompetech.com/music/royalty-free/mp3-royaltyfree/$(printf %s "$name" | sed 's/ /%20/g')"
+                if curl -fsSL --retry 3 --max-time 900 -o "$dir/.part" "$url"; then
+                  mv "$dir/.part" "$dir/$name"
+                  new=$((new + 1))
+                else
+                  echo "not now: $name"
+                fi
+              done < /list/files.txt
+              rm -f "$dir/.part"
+              echo "shared: $(ls "$dir" | grep -c mp3) files, $new new"
+              if [ "$new" -gt 0 ]; then
+                sleep 30 # slskd may still be starting
+                curl -fsS -X PUT -H "X-API-Key: $API_KEY" http://127.0.0.1:5030/api/v0/shares && echo "slskd looks again"
+              fi
+              while true; do sleep 86400; done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+            - name: shared-list
+              mountPath: /list
       volumes:
         # Both are scratch: what is downloaded goes to the library at once.
         - name: downloads
