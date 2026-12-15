@@ -21,6 +21,36 @@ spec:
         runAsUser: 65532
         runAsGroup: 65532
         fsGroup: 65532
+      initContainers:
+        # What is shared, from the list in the ConfigMap. A site that is down is no reason
+        # not to start: whatever is already there is shared.
+        - name: fetch-shared
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command:
+            - sh
+            - -c
+            - |
+              dir="/shared/Kevin MacLeod (incompetech.com) - CC BY 4.0"
+              mkdir -p "$dir"
+              cp /list/CREDITS.txt "$dir/CREDITS.txt"
+              while IFS= read -r name; do
+                [ -n "$name" ] && [ ! -s "$dir/$name" ] || continue
+                url="https://incompetech.com/music/royalty-free/mp3-royaltyfree/$(printf %s "$name" | sed 's/ /%20/g')"
+                curl -fsSL --retry 3 --max-time 120 -o "$dir/.part" "$url" && mv "$dir/.part" "$dir/$name" || echo "not now: $name"
+              done < /list/files.txt
+              rm -f "$dir/.part"
+              echo "shared: $(ls "$dir" | grep -c mp3) files"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+            - name: shared-list
+              mountPath: /list
       containers:
         - name: soulseek-ingest
           image: soulseek-ingest-image
@@ -80,6 +110,8 @@ spec:
               value: "true"
             - name: SLSKD_DOWNLOADS_DIR
               value: "/downloads"
+            - name: SLSKD_SHARED_DIR
+              value: "/shared"
           ports:
             - containerPort: 50300
               name: soulseek
@@ -94,6 +126,9 @@ spec:
               mountPath: /downloads
             - name: slskd
               mountPath: /app
+            - name: shared
+              mountPath: /shared
+              readOnly: true
       volumes:
         # Both are scratch: what is downloaded goes to the library at once.
         - name: downloads
@@ -103,3 +138,9 @@ spec:
         - name: homelab-ca
           configMap:
             name: homelab-ca
+        - name: shared
+          persistentVolumeClaim:
+            claimName: soulseek-shared
+        - name: shared-list
+          configMap:
+            name: soulseek-shared
